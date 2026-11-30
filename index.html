@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Southport Tea</title>
-<link rel="icon" href="leaf.png">
+<title>To-Do</title>
+<link rel="icon" href="todo-icon.png">
+<link rel="apple-touch-icon" href="todo-icon.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Fraunces:wght@400;600;700&family=Nunito:wght@400;600;800&family=JetBrains+Mono:wght@400;600&family=Caveat:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Fraunces:wght@400;600;700&family=Nunito:wght@400;600;800&family=JetBrains+Mono:wght@400;600&family=Caveat:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=Finger+Paint&family=Patrick+Hand+SC&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef1f4;--surface:#fff;--ink:#17202a;--muted:#667585;--line:#d9e0e6;--accent:#2f6fed;--on:#fff;--warn:#c2410c;
 --font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--scale:1;
@@ -81,13 +82,20 @@ input[type=color]{padding:2px;height:42px}input[type=range]{padding:0}
 .hist button{border:0;background:none;color:var(--muted);cursor:pointer}
 .big{display:flex;gap:10px}.big div{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
 .big b{font-size:1.9em;display:block;font-variant-numeric:tabular-nums}.big span{color:var(--muted);font-size:.8em}
-.auth{position:fixed;inset:0;background:var(--bg);z-index:30;display:flex;align-items:center;justify-content:center;padding:20px}.auth[hidden]{display:none}
+@font-face{font-family:'FourHand';src:url(fonts/fourhand.woff2) format('woff2'),url(fonts/fourhand.ttf) format('truetype'),url(fonts/fourhand.otf) format('opentype');font-display:swap}
+@font-face{font-family:'Sigher';src:url(fonts/sigher.woff2) format('woff2'),url(fonts/sigher.ttf) format('truetype'),url(fonts/sigher.otf) format('opentype');font-display:swap}
+@font-face{font-family:'One Little Font';src:url(fonts/onelittlefont.woff2) format('woff2'),url(fonts/onelittlefont.ttf) format('truetype'),url(fonts/onelittlefont.otf) format('opentype');font-display:swap}
+@font-face{font-family:'More Sugar';src:url(fonts/moresugar.woff2) format('woff2'),url(fonts/moresugar.ttf) format('truetype'),url(fonts/moresugar.otf) format('opentype');font-display:swap}
+@font-face{font-family:'Biski';src:url(fonts/biski.woff2) format('woff2'),url(fonts/biski.ttf) format('truetype'),url(fonts/biski.otf) format('opentype');font-display:swap}
+@font-face{font-family:'Hangyaboly';src:url(fonts/hangyaboly.woff2) format('woff2'),url(fonts/hangyaboly.ttf) format('truetype'),url(fonts/hangyaboly.otf) format('opentype');font-display:swap}
+.auth:not([hidden])~main,.auth:not([hidden])~.fab{visibility:hidden}
+.auth{position:fixed;inset:0;background:transparent;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px}.auth[hidden]{display:none}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;width:100%;max-width:380px}.card h2{margin:0 0 4px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
-<div class="auth" id="auth" hidden><div class="card"><h2>Southport Tea</h2><p class="cat">Sign in to see your tasks. Your list is private to you.</p>
+<div class="auth" id="auth" hidden><div class="card"><h2>To-Do</h2><p class="cat">Sign in to see your tasks. Your list is private to you.</p>
 <label for="em">Email</label><input id="em" type="email" autocomplete="email">
 <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
 <p id="aerr" class="cat" style="color:var(--warn)"></p>
@@ -106,9 +114,12 @@ input[type=color]{padding:2px;height:42px}input[type=range]{padding:0}
 <script>
 const THEMES={fog:['Fog','#eef1f4','#2f6fed'],ink:['Ink','#101318','#7aa7ff'],moss:['Moss','#e6ece3','#3f7d4e'],plum:['Plum','#1d1424','#d28bff'],peach:['Peach','#fbece4','#d9552b'],ocean:['Ocean','#0e2230','#4fd1c5'],custom:['Custom','#eaf3ec','#2f8f5b']};
 const FONTS={Inter:["Inter","'Inter',system-ui,-apple-system,'Segoe UI',sans-serif"],Fraunces:["Fraunces","'Fraunces',Georgia,'Times New Roman',serif"],Nunito:["Nunito","'Nunito','Trebuchet MS',system-ui,sans-serif"],Mono:["JetBrains Mono","'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace"],Hand:["Caveat","'Caveat','Comic Sans MS',cursive"],Access:["Atkinson Hyperlegible","'Atkinson Hyperlegible',Verdana,sans-serif"]};
+FONTS.Finger=['Finger Paint',"'Finger Paint',cursive"];FONTS.PatrickSC=['Patrick Hand SC',"'Patrick Hand SC',cursive"];
+const CUSTOM={FourHand:'FourHand',Sigher:'Sigher',OneLittle:'One Little Font',MoreSugar:'More Sugar',Biski:'Biski',Hangy:'Hangyaboly'},HAVE=new Set();
+Object.entries(CUSTOM).forEach(([k,n])=>{FONTS[k]=[n,"'"+n+"',cursive"];document.fonts.load('16px "'+n+'"').then(f=>{if(f.length)HAVE.add(k)}).catch(()=>{})});
 const DEF={theme:'fog',font:'Inter',accent:'',scale:1,art:'none',custom:{bg:'#eaf3ec',surface:'#ffffff',ink:'#1d2b24',accent:'#2f8f5b'}};
-let S=blank(),filter='all',uid=null,sb=null;
-function blank(){return{tasks:[],pages:[{id:'main',name:'Southport Tea'}],page:'main',ws:'work',prefs:{...DEF}}}
+let S=blank(),filter='all',uid=null,sb=null,authed=false;
+function blank(){return{tasks:[],pages:[{id:'todo',name:'To-Do'}],page:'todo',ws:'work',prefs:{...DEF}}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -118,10 +129,10 @@ function save(){if(!sb||!uid)return;setSt('Saving…');clearTimeout(tm);tm=setTi
 async function enter(user){uid=user.id;const{data,error}=await sb.from('app_state').select('state').eq('user_id',uid).maybeSingle();
  if(error){$('#auth').hidden=false;$('#aerr').textContent='Could not load your tasks: '+error.message;return}
  S=data&&data.state&&Array.isArray(data.state.tasks)?data.state:blank();
- S.prefs={...DEF,...(S.prefs||{})};S.ws='work';if(!S.pages||!S.pages.length)S.pages=[{id:'main',name:'Southport Tea'}];
+ S.prefs={...DEF,...(S.prefs||{})};S.ws='work';if(!S.pages||!S.pages.length)S.pages=[{id:'todo',name:'To-Do'}];S.pages.forEach(p=>{if(p.id==='main')p.work=true});S.pages.sort((a,b)=>(a.work?1:0)-(b.work?1:0));
  if(!S.pages.some(p=>p.id===S.page))S.page=S.pages[0].id;
  S.tasks.forEach(t=>{if(!t.ws)t.ws=S.pages[0].id});
- $('#auth').hidden=true;applyPrefs();render();if(!data)save()}
+ authed=true;$('#auth').hidden=true;applyPrefs();render();if(!data)save()}
 async function boot(){applyPrefs();render();
  if(typeof SUPABASE_URL==='undefined'||SUPABASE_URL.includes('PASTE')){$('#auth').hidden=false;$('#aerr').textContent='Setup is not finished yet. Open config.js and paste in your Supabase URL and key.';return}
  sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -145,7 +156,7 @@ function calc(t){const T=today(),last=t.done.length?t.done.slice().sort().pop():
  return{last,since,until,doneToday:last===ymd(new Date()),complete:t.kind==='once'&&t.done.length>0}}
 
 function applyPrefs(){const p=S.prefs,r=document.documentElement;
- if(S.page==='main'){r.setAttribute('data-t','work');['--bg','--surface','--ink','--muted','--line','--accent','--on'].forEach(v=>r.style.removeProperty(v));r.style.setProperty('--font',FONTS[p.font][1]);r.style.setProperty('--scale',p.scale);r.toggleAttribute('data-art',true);document.body.style.backgroundImage=artUrl('cups',getComputedStyle(r).getPropertyValue('--accent').trim())+',linear-gradient(var(--ln),var(--ln))'.repeat(4);return}
+ if(!authed||(S.pages.find(x=>x.id===S.page)||{}).work){r.setAttribute('data-t','work');['--bg','--surface','--ink','--muted','--line','--accent','--on'].forEach(v=>r.style.removeProperty(v));r.style.setProperty('--font',FONTS[p.font][1]);r.style.setProperty('--scale',p.scale);r.toggleAttribute('data-art',true);document.body.style.backgroundImage=artUrl('cups',getComputedStyle(r).getPropertyValue('--accent').trim())+',linear-gradient(var(--ln),var(--ln))'.repeat(4);return}
  if(p.theme==='fog')r.removeAttribute('data-t');else r.setAttribute('data-t',p.theme);
  if(p.theme==='fog'&&matchMedia('(prefers-color-scheme:dark)').matches&&!p.explicit)r.removeAttribute('data-t');
  r.style.setProperty('--font',FONTS[p.font][1]);r.style.setProperty('--scale',p.scale);
@@ -172,8 +183,8 @@ function artUrl(k,c){const F=k==='cups'?['translate(8 6) scale(.7)','translate(1
 const LEAF='leaf.png';
 const stepsHtml=(t,c)=>{if(!t.steps||!t.steps.length||t.kind==='count')return'';const sd=c.doneToday||c.complete?t.steps.map((_,k)=>k):(t.sd||[]);return`<div class="steps">${t.steps.map((s,k)=>`<button class="stp${sd.includes(k)?' on':''}" data-step="${t.id}:${k}" aria-pressed="${sd.includes(k)}">${esc(s)}</button>`).join('')}</div>`};
 function render(){
- {const cp=S.pages.find(p=>p.id===S.page)||S.pages[0];$('#h1').innerHTML=esc(cp.name)+(cp.id==='main'?'<img class="lf" src="'+LEAF+'" alt="">':'')}
- $('#spaces').innerHTML=S.pages.map(p=>`<button class="tab${p.id==='main'?' wk':''}" data-ws="${p.id}" aria-pressed="${S.page===p.id}">${p.id==='main'?'<img class="lc" src="'+LEAF+'" alt="">':''}${esc(p.name)}</button>`).join('')+'<button class="tab" data-newpage>+ Page</button>';
+ {const cp=S.pages.find(p=>p.id===S.page)||S.pages[0];$('#h1').innerHTML=esc(cp.name)+(cp.work?'<img class="lf" src="'+LEAF+'" alt="">':'')}
+ $('#spaces').innerHTML=S.pages.map(p=>`<button class="tab${p.work?' wk':''}" data-ws="${p.id}" aria-pressed="${S.page===p.id}">${p.work?'<img class="lc" src="'+LEAF+'" alt="">':''}${esc(p.name)}</button>`).join('')+'<button class="tab" data-newpage>+ Page</button>';
  const rows=S.tasks.filter(t=>t.ws===S.page).map(t=>({t,c:calc(t)}));
  const f={all:()=>1,today:r=>r.c.until===0&&!r.c.doneToday||r.c.doneToday,over:r=>r.c.until!==null&&r.c.until<0,soon:r=>r.c.until!==null&&r.c.until>0};
  const cnt=k=>rows.filter(f[k]).length;
@@ -207,17 +218,24 @@ function detail(id){const t=S.tasks.find(x=>x.id===id),c=calc(t);
  <label>History</label><ul class="hist">${t.done.length?t.done.map((d,i)=>[d,i]).sort((a,b)=>b[0]<a[0]?-1:1).map(([d,i])=>`<li><span>${d}${t.notes_h&&t.notes_h[d]?' – '+esc(t.notes_h[d]):''}</span><button data-rm="${id}:${i}" aria-label="Remove ${d}">Remove</button></li>`).join(''):'<li><span class="cat">No completions yet</span></li>'}</ul>
  <div class="btns"><button class="btn" data-edit="${id}">Edit</button><button class="btn d" data-del="${id}">Delete</button><button class="btn" data-close>Close</button></div>`)}
 
-function settings(){const p=S.prefs,cur=S.pages.find(x=>x.id===S.page),main=S.page==='main';
+function settings(){const p=S.prefs,cur=S.pages.find(x=>x.id===S.page),main=!!(cur&&cur.work);
  const look=main?'<p class="cat">This page keeps the Southport Tea green and brown look. Themes apply to your other pages.</p>':`<label>Theme</label><div class="sw">${Object.entries(THEMES).map(([k,[n,b,a]])=>`<button data-theme="${k}" aria-pressed="${p.theme===k}"><i><u style="background:${k==='custom'?p.custom.bg:b}"></u><u style="background:${k==='custom'?p.custom.accent:a}"></u></i>${n}</button>`).join('')}</div>
  ${p.theme==='custom'?`<label>Your colors</label><div class="cc">${[['bg','Background'],['surface','Cards'],['ink','Text'],['accent','Accent']].map(([k,n])=>`<div><label for="cc-${k}">${n}</label><input id="cc-${k}" data-cc="${k}" type="color" value="${p.custom[k]}"></div>`).join('')}</div>`:`<label for="ac">Accent color</label><div style="display:flex;gap:8px"><input id="ac" type="color" value="${p.accent||THEMES[p.theme][2]}"><button class="btn" id="acr" style="flex:0 0 auto">Use theme color</button></div>`}
  <label>Background drawing</label><div class="fs">${[['none','None'],['leaves','Leaves'],['fern','Fern'],['sprigs','Sprigs']].map(([k,n])=>`<button data-art="${k}" aria-pressed="${(p.art||'none')===k}">${n}</button>`).join('')}</div>`;
- open(`<h2>Settings</h2>${look}<label>Font</label><div class="fs">${Object.entries(FONTS).map(([k,[n,s]])=>`<button data-font="${k}" aria-pressed="${p.font===k}" style="font-family:${s}">${n}</button>`).join('')}</div>
+ open(`<h2>Settings</h2>${look}<label>Font</label><div class="fs">${Object.entries(FONTS).filter(([k])=>!CUSTOM[k]||HAVE.has(k)).map(([k,[n,s]])=>`<button data-font="${k}" aria-pressed="${p.font===k}" style="font-family:${s}">${n}</button>`).join('')}</div>
  <label for="sc">Text size</label><input id="sc" type="range" min="0.85" max="1.4" step="0.05" value="${p.scale}">
  <label for="rn">Rename this page</label><div style="display:flex;gap:8px"><input id="rn" value="${esc(cur.name)}" maxlength="30"><button class="btn" data-renpage style="flex:0 0 auto">Save</button></div>
- <div class="btns">${main?'':'<button class="btn d" data-delpage>Delete this page</button>'}<button class="btn" data-signout>Sign out</button><button class="btn p" data-close>Done</button></div>`);
+ <label for="imp">Import tasks from a file</label><input id="imp" type="file" accept=".json,application/json">
+ <div class="btns">${S.pages.length>1?'<button class="btn d" data-delpage>Delete this page</button>':''}<button class="btn" data-signout>Sign out</button><button class="btn p" data-close>Done</button></div>`);
  if($('#ac')){$('#ac').oninput=e=>{p.accent=e.target.value;applyPrefs();save()};$('#acr').onclick=()=>{p.accent='';applyPrefs();save();settings()}}
  document.querySelectorAll('[data-cc]').forEach(i=>i.oninput=e=>{p.custom[i.dataset.cc]=e.target.value;applyPrefs();save()});
- $('#sc').oninput=e=>{p.scale=+e.target.value;applyPrefs();save()}}
+ $('#sc').oninput=e=>{p.scale=+e.target.value;applyPrefs();save()};
+ $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.tasks))throw 0;
+  (d.pages||[]).forEach(g=>{if(!S.pages.some(x=>x.id===g.id))S.pages.push(g)});
+  if(d.tasks.some(t=>t.ws==='main')&&!S.pages.some(x=>x.id==='main'))S.pages.push({id:'main',name:'Southport Tea',work:true});
+  let n=0;d.tasks.forEach(t=>{if(!S.tasks.some(x=>x.ws===t.ws&&x.title===t.title)){S.tasks.push({...t,id:Date.now()+n});n++}});
+  if(d.prefs)S.prefs={...S.prefs,...d.prefs};
+  save();close();applyPrefs();render();setSt('Imported '+n+' tasks')}catch(err){alert('That file could not be imported.')}}}
 
 document.addEventListener('click',e=>{const el=e.target.closest('button');if(!el)return;const D=el.dataset;
  if(D.f){filter=D.f;render()}
@@ -232,8 +250,9 @@ document.addEventListener('click',e=>{const el=e.target.closest('button');if(!el
  else if(D.rm){const[id,i]=D.rm.split(':').map(Number),t=S.tasks.find(x=>x.id===id);t.done.splice(i,1);save();render();detail(id)}
  else if(D.del){if(el.textContent!=='Tap again to delete'){el.textContent='Tap again to delete';return}S.tasks=S.tasks.filter(x=>x.id!=D.del);save();close();render()}
  else if(D.theme){S.prefs.theme=D.theme;S.prefs.explicit=1;if(!S.prefs.accentLocked)S.prefs.accent='';applyPrefs();save();settings()}
- else if('newpage' in D){open(`<h2>New page</h2><label for="pn">Page name</label><input id="pn" placeholder="Opening, Inventory, Personal" maxlength="30"><div class="btns"><button class="btn" data-close>Cancel</button><button class="btn p" data-addpage>Create</button></div>`);$('#pn').focus()}
+ else if('newpage' in D){open(`<h2>New page</h2><label for="pn">Page name</label><input id="pn" placeholder="Opening, Inventory, Personal" maxlength="30"><div class="btns"><button class="btn" data-close>Cancel</button><button class="btn p" data-addpage>Create</button></div>${S.pages.some(x=>x.work)?'':'<p class="cat" style="margin-top:16px">Work at Southport Tea?</p><button class="btn" data-addwork>Add the Southport Tea page</button>'}`);$('#pn').focus()}
  else if('addpage' in D){const n=$('#pn').value.trim();if(!n){$('#pn').focus();return}const id='p'+Date.now();S.pages.push({id,name:n});S.page=id;filter='all';save();close();applyPrefs();render()}
+ else if('addwork' in D){S.pages.push({id:'main',name:'Southport Tea',work:true});S.page='main';filter='all';save();close();applyPrefs();render()}
  else if('renpage' in D){const n=$('#rn').value.trim();if(n){S.pages.find(p=>p.id===S.page).name=n;save();close();render()}}
  else if('delpage' in D){if(el.textContent!=='Tap again to delete'){el.textContent='Tap again to delete';return}S.tasks=S.tasks.filter(t=>t.ws!==S.page);S.pages=S.pages.filter(p=>p.id!==S.page);S.page=S.pages[0].id;save();close();applyPrefs();render()}
  else if('signout' in D){sb.auth.signOut().then(()=>location.reload())}
