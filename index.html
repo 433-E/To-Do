@@ -99,7 +99,8 @@ input[type=color]{padding:2px;height:42px}input[type=range]{padding:0}
 <label for="em">Email</label><input id="em" type="email" autocomplete="email">
 <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
 <p id="aerr" class="cat" style="color:var(--warn)"></p>
-<div class="btns"><button class="btn p" id="si">Sign in</button><button class="btn" id="su">Create account</button></div></div></div>
+<div class="btns"><button class="btn p" id="si">Sign in</button><button class="btn" id="su">Create account</button></div>
+<p style="margin:14px 0 0"><button id="fp" class="cat" style="background:none;border:0;text-decoration:underline;cursor:pointer;padding:0">Forgot password?</button></p></div></div>
 <main>
 <header><h1 id="h1">Southport Tea</h1><button class="ib" id="setBtn" aria-label="Settings">Settings</button></header>
 <div class="tabs" id="spaces"></div>
@@ -133,6 +134,11 @@ async function enter(user){uid=user.id;const{data,error}=await sb.from('app_stat
  if(!S.pages.some(p=>p.id===S.page))S.page=S.pages[0].id;
  S.tasks.forEach(t=>{if(!t.ws)t.ws=S.pages[0].id});
  authed=true;$('#auth').hidden=true;applyPrefs();render();if(!data)save()}
+function showRecovery(user){$('.card').innerHTML='<h2>New password</h2><p class="cat">Choose a new password for your account.</p><label for="rp">New password</label><input id="rp" type="password" autocomplete="new-password"><p id="aerr" class="cat" style="color:var(--warn)"></p><div class="btns"><button class="btn p" id="rs">Save password</button></div>';
+ $('#auth').hidden=false;
+ $('#rs').onclick=async()=>{const v=$('#rp').value;if(v.length<6){$('#aerr').textContent='Use at least 6 characters.';return}
+  const r=await sb.auth.updateUser({password:v});if(r.error){$('#aerr').textContent=r.error.message;return}
+  history.replaceState(null,'',location.pathname);enter(user)}}
 async function boot(){applyPrefs();render();
  if(typeof SUPABASE_URL==='undefined'||SUPABASE_URL.includes('PASTE')){$('#auth').hidden=false;$('#aerr').textContent='Setup is not finished yet. Open config.js and paste in your Supabase URL and key.';return}
  sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -142,8 +148,15 @@ async function boot(){applyPrefs();render();
   if(r.error){$('#aerr').textContent=r.error.message;return}
   if(r.data.session)enter(r.data.session.user);else $('#aerr').textContent='Account created. Check your email to confirm it, then sign in.'};
  $('#si').onclick=()=>go('in');$('#su').onclick=()=>go('up');
+ $('#fp').onclick=async()=>{const email=$('#em').value.trim();$('#aerr').textContent='';
+  if(!email){$('#aerr').textContent='Type your email above first, then tap Forgot password.';return}
+  const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  $('#aerr').textContent=r.error?r.error.message:'If that email has an account, a reset link is on its way. Check your spam folder too.'};
+ const rec=location.hash.includes('type=recovery');
  const{data}=await sb.auth.getSession();
- if(data.session)enter(data.session.user);else $('#auth').hidden=false}
+ if(data.session&&rec)showRecovery(data.session.user);
+ else if(data.session)enter(data.session.user);
+ else{$('#auth').hidden=false;if(location.hash.includes('otp_expired'))$('#aerr').textContent='That reset link expired. Tap Forgot password to get a new one.'}}
 
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const day=s=>{const[a,b,c]=s.split('-').map(Number);return Date.UTC(a,b-1,c)/864e5};
@@ -225,6 +238,7 @@ function settings(){const p=S.prefs,cur=S.pages.find(x=>x.id===S.page),main=!!(c
  open(`<h2>Settings</h2>${look}<label>Font</label><div class="fs">${Object.entries(FONTS).filter(([k])=>!CUSTOM[k]||HAVE.has(k)).map(([k,[n,s]])=>`<button data-font="${k}" aria-pressed="${p.font===k}" style="font-family:${s}">${n}</button>`).join('')}</div>
  <label for="sc">Text size</label><input id="sc" type="range" min="0.85" max="1.4" step="0.05" value="${p.scale}">
  <label for="rn">Rename this page</label><div style="display:flex;gap:8px"><input id="rn" value="${esc(cur.name)}" maxlength="30"><button class="btn" data-renpage style="flex:0 0 auto">Save</button></div>
+ <label for="np">Change password</label><div style="display:flex;gap:8px"><input id="np" type="password" autocomplete="new-password" placeholder="New password"><button class="btn" data-chpw style="flex:0 0 auto">Save</button></div><p id="pwm" class="cat"></p>
  <label for="imp">Import tasks from a file</label><input id="imp" type="file" accept=".json,application/json">
  <div class="btns">${S.pages.length>1?'<button class="btn d" data-delpage>Delete this page</button>':''}<button class="btn" data-signout>Sign out</button><button class="btn p" data-close>Done</button></div>`);
  if($('#ac')){$('#ac').oninput=e=>{p.accent=e.target.value;applyPrefs();save()};$('#acr').onclick=()=>{p.accent='';applyPrefs();save();settings()}}
@@ -253,6 +267,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('button');if(!el
  else if('newpage' in D){open(`<h2>New page</h2><label for="pn">Page name</label><input id="pn" placeholder="Opening, Inventory, Personal" maxlength="30"><div class="btns"><button class="btn" data-close>Cancel</button><button class="btn p" data-addpage>Create</button></div>${S.pages.some(x=>x.work)?'':'<p class="cat" style="margin-top:16px">Work at Southport Tea?</p><button class="btn" data-addwork>Add the Southport Tea page</button>'}`);$('#pn').focus()}
  else if('addpage' in D){const n=$('#pn').value.trim();if(!n){$('#pn').focus();return}const id='p'+Date.now();S.pages.push({id,name:n});S.page=id;filter='all';save();close();applyPrefs();render()}
  else if('addwork' in D){S.pages.push({id:'main',name:'Southport Tea',work:true});S.page='main';filter='all';save();close();applyPrefs();render()}
+ else if('chpw' in D){const v=$('#np').value;if(v.length<6){$('#pwm').textContent='Use at least 6 characters.';return}sb.auth.updateUser({password:v}).then(r=>{$('#pwm').textContent=r.error?r.error.message:'Password changed.';if(!r.error)$('#np').value=''})}
  else if('renpage' in D){const n=$('#rn').value.trim();if(n){S.pages.find(p=>p.id===S.page).name=n;save();close();render()}}
  else if('delpage' in D){if(el.textContent!=='Tap again to delete'){el.textContent='Tap again to delete';return}S.tasks=S.tasks.filter(t=>t.ws!==S.page);S.pages=S.pages.filter(p=>p.id!==S.page);S.page=S.pages[0].id;save();close();applyPrefs();render()}
  else if('signout' in D){sb.auth.signOut().then(()=>location.reload())}
